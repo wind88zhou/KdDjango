@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{{ report.name }}{% endblock %}
+{% block heading %}{{ report.name }}{% endblock %}
+
+{% block content %}
+<div class="row mb-3">
+  <div class="col-md-9 text-muted-sm">生成时间：{{ report.created_at|date:"Y-m-d H:i:s" }}　结果目录：{{ report.results_dir }}</div>
+  <div class="col-md-3 text-end">
+    <a class="btn btn-sm btn-primary" href="{% url 'allure_reports:view_html' report.id %}" target="_blank">打开报告</a>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'allure_reports:download_results' report.id %}">下载 Results</a>
+  </div>
+</div>
+<div class="row">
+  <div class="col-md-2"><div class="card"><div class="card-body"><div class="text-muted-sm">总数</div><div class="stat-number">{{ report.total }}</div></div></div></div>
+  <div class="col-md-2"><div class="card"><div class="card-body"><div class="text-muted-sm">通过</div><div class="stat-number" style="color:#16a34a">{{ report.passed }}</div></div></div></div>
+  <div class="col-md-2"><div class="card"><div class="card-body"><div class="text-muted-sm">失败</div><div class="stat-number" style="color:#dc2626">{{ report.failed }}</div></div></div></div>
+  <div class="col-md-2"><div class="card"><div class="card-body"><div class="text-muted-sm">异常</div><div class="stat-number" style="color:#d97706">{{ report.broken }}</div></div></div></div>
+  <div class="col-md-2"><div class="card"><div class="card-body"><div class="text-muted-sm">跳过</div><div class="stat-number" style="color:#64748b">{{ report.skipped }}</div></div></div></div>
+  <div class="col-md-2"><div class="card"><div class="card-body"><div class="text-muted-sm">通过率</div><div class="stat-number">{{ report.pass_rate }}%</div></div></div></div>
+</div>
+<div class="card"><div class="card-body">
+  <p class="mb-1">{{ report.note }}</p>
+  <p class="text-muted-sm mb-0">命令提示：<code>allure serve {{ report.results_dir }}</code></p>
+</div></div>
+{% endblock %}
