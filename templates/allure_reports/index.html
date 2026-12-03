@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Allure 报告{% endblock %}
+{% block heading %}Allure 报告中心{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">生成报告</div>
+  <div class="card-body">
+    <p class="text-muted-sm">
+      将接口、UI、性能、用例、AI 评测与标注的全部执行记录转换为 Allure2 兼容结果。
+      当前环境 {{ has_cli|yesno:"已检测到 allure CLI,未检测到 allure CLI" }}{% if not has_cli %}，平台会生成自包含 HTML 报告，也可下载 results 后用 <code>allure serve</code> 打开{% endif %}。
+    </p>
+    <form class="row g-2" method="post" action="{% url 'allure_reports:generate' %}">
+      {% csrf_token %}
+      <div class="col-md-5"><input class="form-control" name="name" placeholder="报告名称，如 回归测试-20261201" required></div>
+      <div class="col-md-2"><button class="btn btn-primary" type="submit">生成报告</button></div>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">历史报告</div>
+  <div class="card-body p-0">
+    <table class="table mb-0">
+      <thead><tr><th>名称</th><th>生成时间</th><th>总数</th><th>通过率</th><th>原生报告</th><th>操作</th></tr></thead>
+      <tbody>
+      {% for r in reports %}
+        <tr>
+          <td><a href="{% url 'allure_reports:detail' r.id %}">{{ r.name }}</a></td>
+          <td class="text-muted-sm">{{ r.created_at|date:"Y-m-d H:i" }}</td>
+          <td>{{ r.total }}</td>
+          <td>{{ r.pass_rate }}%</td>
+          <td>{% if r.native_generated %}<span class="badge badge-pass">是</span>{% else %}<span class="badge badge-other">否</span>{% endif %}</td>
+          <td>
+            <a class="btn btn-sm btn-outline-primary" href="{% url 'allure_reports:view_html' r.id %}" target="_blank">查看</a>
+            <a class="btn btn-sm btn-outline-secondary" href="{% url 'allure_reports:download_results' r.id %}">Results</a>
+            <a class="btn btn-sm btn-outline-secondary" href="{% url 'allure_reports:download_html' r.id %}">HTML</a>
+            <form class="d-inline" method="post" action="{% url 'allure_reports:delete' r.id %}">{% csrf_token %}
+              <button class="btn btn-sm btn-outline-danger" type="submit">删除</button></form>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6" class="text-center text-muted-sm py-4">暂无报告，点击上方按钮生成。</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
