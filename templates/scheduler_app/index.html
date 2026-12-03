@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}定时调度{% endblock %}
+{% block heading %}测试计划定时调度{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">新建调度任务</div>
+  <div class="card-body">
+    <form id="scheduleForm" class="row g-2">
+      {% csrf_token %}
+      <div class="col-md-3"><input class="form-control" name="name" placeholder="任务名称" required></div>
+      <div class="col-md-2">
+        <select class="form-select" name="task_type" id="taskType">
+          <option value="api">接口测试</option><option value="ui">UI 自动化</option>
+          <option value="perf">性能测试</option><option value="ai">AI 评测</option>
+        </select>
+      </div>
+      <div class="col-md-2"><select class="form-select" name="target_id" id="targetId"></select></div>
+      <div class="col-md-2">
+        <select class="form-select" name="mode" id="scheduleMode">
+          <option value="interval">固定间隔</option><option value="cron">Cron 表达式</option>
+        </select>
+      </div>
+      <div class="col-md-2" id="intervalBox"><input class="form-control" type="number" name="interval_seconds" value="300" placeholder="间隔秒数"></div>
+      <div class="col-md-2 d-none" id="cronBox"><input class="form-control" name="cron_expr" placeholder="*/5 * * * *"></div>
+      <div class="col-md-1"><div class="form-check mt-2"><input class="form-check-input" type="checkbox" name="enabled" checked id="enabledChk"><label class="form-check-label" for="enabledChk">启用</label></div></div>
+      <div class="col-md-1"><button class="btn btn-primary" type="submit">创建</button></div>
+    </form>
+    <div id="formMsg" class="alert mt-3 d-none"></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">调度任务列表（后台线程每 5 秒检查一次）</div>
+  <div class="card-body p-0">
+    <table class="table mb-0">
+      <thead><tr><th>名称</th><th>类型</th><th>调度规则</th><th>状态</th><th>下次执行</th><th>上次结果</th><th>操作</th></tr></thead>
+      <tbody>
+      {% for s in schedules %}
+        <tr>
+          <td>{{ s.name }}</td>
+          <td>{{ s.get_task_type_display }}</td>
+          <td class="text-muted-sm">{% if s.mode == 'interval' %}每 {{ s.interval_seconds }} 秒{% else %}<code>{{ s.cron_expr }}</code>{% endif %}</td>
+          <td>{% if s.enabled %}<span class="badge badge-pass">启用</span>{% else %}<span class="badge badge-other">停用</span>{% endif %}
+              {% if s.status == 'error' %}<span class="badge badge-fail">异常</span>{% endif %}</td>
+          <td class="text-muted-sm">{{ s.next_run_at|date:"m-d H:i:s"|default:"-" }}</td>
+          <td class="text-muted-sm">{{ s.last_result|default:"-" }}</td>
+          <td>
+            <button class="btn btn-sm btn-outline-success run-now" data-id="{{ s.id }}">立即执行</button>
+            <button class="btn btn-sm btn-outline-secondary toggle" data-id="{{ s.id }}">启停</button>
+            <button class="btn btn-sm btn-outline-info show-logs" data-id="{{ s.id }}" data-name="{{ s.name }}">日志</button>
+            <form class="d-inline" method="post" action="{% url 'scheduler_app:delete' s.id %}">{% csrf_token %}
+              <button class="btn btn-sm btn-outline-danger" type="submit">删除</button></form>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7" class="text-center text-muted-sm py-4">暂无调度任务。</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><span id="logTitle">执行日志</span></div>
+  <div class="card-body p-0"><table class="table mb-0">
+    <thead><tr><th>时间</th><th>任务</th><th>结果</th><th>耗时</th><th>摘要</th></tr></thead>
+    <tbody id="logRows">
+      {% for l in logs %}
+        <tr><td class="text-muted-sm">{{ l.started_at|date:"m-d H:i:s" }}</td><td>{{ l.schedule.name }}</td>
+        <td>{% if l.status == 'pass' %}<span class="badge badge-pass">通过</span>{% else %}<span class="badge badge-fail">{{ l.status }}</span>{% endif %}</td>
+        <td class="text-muted-sm">{{ l.duration_ms }} ms</td><td class="text-muted-sm">{{ l.message|truncatechars:120 }}</td></tr>
+      {% empty %}
+        <tr><td colspan="5" class="text-center text-muted-sm py-4">暂无执行日志。</td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const csrf = '{{ csrf_token }}';
+const typeSelect = document.getElementById('taskType');
+const targetSelect = document.getElementById('targetId');
+function loadTargets() {
+  fetch('{% url "scheduler_app:targets" "api" %}'.replace('/api/', '/' + typeSelect.value + '/'))
+    .then(r => r.json()).then(data => {
+      targetSelect.innerHTML = data.items.map(x => `<option value="${x.id}">${x.name}</option>`).join('');
+    });
+}
+typeSelect.addEventListener('change', loadTargets); loadTargets();
+
+const modeSelect = document.getElementById('scheduleMode');
+modeSelect.addEventListener('change', () => {
+  document.getElementById('intervalBox').classList.toggle('d-none', modeSelect.value !== 'interval');
+  document.getElementById('cronBox').classList.toggle('d-none', modeSelect.value !== 'cron');
+});
+
+document.getElementById('scheduleForm').addEventListener('submit', function (e) {
+  e.preventDefault();
+  fetch('{% url "scheduler_app:create" %}', { method: 'POST', body: new FormData(this), headers: {'X-CSRFToken': csrf} })
+    .then(r => r.json()).then(data => {
+      const box = document.getElementById('formMsg');
+      box.classList.remove('d-none');
+      box.className = 'alert ' + (data.ok ? 'alert-success' : 'alert-danger');
+      box.textContent = data.ok ? '任务已创建，下次执行：' + (data.next_run_at || '-') : data.error;
+      if (data.ok) setTimeout(() => location.reload(), 800);
+    });
+});
+
+function post(url, cb) { fetch(url, { method: 'POST', headers: {'X-CSRFToken': csrf} }).then(r => r.json()).then(cb); }
+document.querySelectorAll('.run-now').forEach(b => b.addEventListener('click', () =>
+  post('{% url "scheduler_app:run_now" 0 %}'.replace('/0/', '/' + b.dataset.id + '/'), d => {
+    alert(d.status + ' - ' + d.message); if (d.ok) location.reload();
+  })));
+document.querySelectorAll('.toggle').forEach(b => b.addEventListener('click', () =>
+  post('{% url "scheduler_app:toggle" 0 %}'.replace('/0/', '/' + b.dataset.id + '/'), () => location.reload())));
+document.querySelectorAll('.show-logs').forEach(b => b.addEventListener('click', () => {
+  document.getElementById('logTitle').textContent = b.dataset.name + ' - 执行日志';
+  fetch('{% url "scheduler_app:logs" 0 %}'.replace('/0/', '/' + b.dataset.id + '/'))
+    .then(r => r.json()).then(data => {
+      document.getElementById('logRows').innerHTML = data.items.length ? data.items.map(l =>
+        `<tr><td class="text-muted-sm">${l.started_at}</td><td>-</td><td>${l.status}</td><td>${l.duration_ms} ms</td><td class="text-muted-sm">${l.message || ''}</td></tr>`
+      ).join('') : '<tr><td colspan="5" class="text-center text-muted-sm">暂无日志</td></tr>';
+    });
+}));
+</script>
+{% endblock %}
