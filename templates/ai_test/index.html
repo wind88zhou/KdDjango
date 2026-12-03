@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}AI 测试{% endblock %}
+{% block heading %}AI 测试{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between mb-3">
+  <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#dsModal">+ 新建评测集</button>
+  <span class="text-muted-sm">支持本地基准模式与 OpenAI 兼容端点评测</span>
+</div>
+<div class="card"><div class="card-header">评测集</div>
+<table class="table table-hover mb-0"><thead><tr><th>ID</th><th>名称</th><th>描述</th><th>用例数</th><th>操作</th></tr></thead>
+<tbody>{% for d in datasets %}<tr><td>{{ d.id }}</td><td>{{ d.name }}</td><td>{{ d.description }}</td>
+<td>{{ d.cases.count }}</td><td><a href="{% url 'ai_test:dataset_detail' d.id %}" class="btn btn-sm btn-outline-primary">管理</a></td></tr>
+{% empty %}<tr><td colspan="5" class="text-center text-muted">暂无评测集</td></tr>{% endfor %}</tbody></table></div>
+<div class="card"><div class="card-header">评测记录</div>
+<table class="table table-sm mb-0"><thead><tr><th>名称</th><th>评测集</th><th>用例数</th><th>通过</th><th>平均得分</th><th>时间</th><th>操作</th></tr></thead>
+<tbody>{% for r in runs %}<tr><td>{{ r.name }}</td><td>{{ r.dataset.name }}</td><td>{{ r.total }}</td>
+<td>{{ r.passed }}</td><td>{{ r.avg_score }}</td><td>{{ r.created_at }}</td>
+<td><a href="{% url 'ai_test:run_detail' r.id %}" class="btn btn-sm btn-outline-primary">详情</a></td></tr>
+{% empty %}<tr><td colspan="7" class="text-center text-muted">暂无评测记录</td></tr>{% endfor %}</tbody></table></div>
+<div class="modal fade" id="dsModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+<form method="post" action="{% url 'ai_test:dataset_create' %}">{% csrf_token %}
+<div class="modal-header"><h5 class="modal-title">新建评测集</h5></div>
+<div class="modal-body"><div class="mb-2"><input name="name" class="form-control" placeholder="评测集名称" required></div>
+<textarea name="description" class="form-control" rows="3" placeholder="描述"></textarea></div>
+<div class="modal-footer"><button class="btn btn-primary btn-sm">创建</button></div></form>
+</div></div></div>
+{% endblock %}
