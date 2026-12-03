@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}{{ dataset.name }}{% endblock %}
+{% block heading %}评测集：{{ dataset.name }}{% endblock %}
+{% block content %}
+<div id="runResult" class="alert alert-info d-none"></div>
+<div class="card"><div class="card-header">评测用例</div>
+<table class="table table-sm mb-0"><thead><tr><th>ID</th><th>输入提示词</th><th>期望输出</th></tr></thead>
+<tbody>{% for c in cases %}<tr><td>{{ c.id }}</td>
+<td style="max-width:400px;word-break:break-all">{{ c.prompt|truncatechars:200 }}</td>
+<td style="max-width:400px;word-break:break-all">{{ c.expected|truncatechars:200 }}</td></tr>
+{% empty %}<tr><td colspan="3" class="text-center text-muted">暂无用例</td></tr>{% endfor %}</tbody></table></div>
+<div class="row">
+<div class="col-md-6"><div class="card"><div class="card-header">添加用例</div><div class="card-body">
+<form method="post" action="{% url 'ai_test:case_add' dataset.id %}">{% csrf_token %}
+<div class="mb-2"><label class="form-label">输入提示词</label><textarea name="prompt" class="form-control" rows="3" required></textarea></div>
+<div class="mb-2"><label class="form-label">期望输出</label><textarea name="expected" class="form-control" rows="3" required></textarea></div>
+<button class="btn btn-primary btn-sm">添加</button></form></div></div></div>
+<div class="col-md-6"><div class="card"><div class="card-header">执行评测</div><div class="card-body">
+<form method="post" action="{% url 'ai_test:run_eval' dataset.id %}" id="evalForm">{% csrf_token %}
+<div class="mb-2"><label class="form-label">模式</label><select name="mode" class="form-select" id="evalMode">
+<option value="local">本地基准模式（无需外部模型）</option>
+<option value="api">API 模式（调用模型端点）</option></select></div>
+<div id="apiFields" style="display:none">
+<div class="mb-2"><input name="endpoint" class="form-control" placeholder="https://api.openai.com/v1"></div>
+<div class="mb-2"><input name="model" class="form-control" placeholder="模型名称"></div>
+<div class="mb-2"><input name="api_key" class="form-control" placeholder="API Key" type="password"></div>
+</div>
+<div class="mb-2"><input name="threshold" type="number" step="0.1" value="0.6" class="form-control" placeholder="通过阈值"></div>
+<button class="btn btn-success btn-sm">开始评测</button></form></div></div></div>
+</div>
+<div class="card"><div class="card-header">历史评测</div>
+<table class="table table-sm mb-0"><thead><tr><th>名称</th><th>用例数</th><th>通过</th><th>平均得分</th><th>时间</th><th></th></tr></thead>
+<tbody>{% for r in runs %}<tr><td>{{ r.name }}</td><td>{{ r.total }}</td><td>{{ r.passed }}</td>
+<td>{{ r.avg_score }}</td><td>{{ r.created_at }}</td>
+<td><a href="{% url 'ai_test:run_detail' r.id %}" class="btn btn-sm btn-outline-primary">详情</a></td></tr>
+{% empty %}<tr><td colspan="6" class="text-center text-muted">暂无记录</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById('evalMode').addEventListener('change', e => {
+  document.getElementById('apiFields').style.display = e.target.value === 'api' ? 'block' : 'none';
+});
+document.getElementById('evalForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const el = document.getElementById('runResult');
+  el.classList.remove('d-none'); el.textContent = '评测执行中...';
+  fetch(e.target.action, {method:'POST', body:new FormData(e.target), headers:{'X-CSRFToken':'{{ csrf_token }}'}})
+    .then(r => r.json()).then(d => { el.textContent = JSON.stringify(d, null, 2); });
+});
+</script>
+{% endblock %}
