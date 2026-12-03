@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}AI 数据标注{% endblock %}
+{% block heading %}AI 数据标注{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between mb-3">
+  <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#taskModal">+ 新建标注任务</button>
+  <span class="text-muted-sm">支持批量导入文本、多人标注与 JSON 导出</span>
+</div>
+<div class="card"><div class="card-header">标注任务</div>
+<table class="table table-hover mb-0"><thead><tr><th>ID</th><th>名称</th><th>标签体系</th><th>数据条数</th><th>状态</th><th>操作</th></tr></thead>
+<tbody>{% for t in tasks %}<tr><td>{{ t.id }}</td><td>{{ t.name }}</td>
+<td>{{ t.labels|join:" / " }}</td><td>{{ t.items.count }}</td><td>{{ t.get_status_display }}</td>
+<td><a href="{% url 'data_label:task_detail' t.id %}" class="btn btn-sm btn-outline-primary">进入标注</a>
+<a href="{% url 'data_label:export' t.id %}" class="btn btn-sm btn-outline-secondary">导出</a></td></tr>
+{% empty %}<tr><td colspan="6" class="text-center text-muted">暂无任务</td></tr>{% endfor %}</tbody></table></div>
+<div class="modal fade" id="taskModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+<form method="post" action="{% url 'data_label:task_create' %}">{% csrf_token %}
+<div class="modal-header"><h5 class="modal-title">新建标注任务</h5></div>
+<div class="modal-body">
+<div class="mb-2"><input name="name" class="form-control" placeholder="任务名称" required></div>
+<div class="mb-2"><input name="label_schema" class='form-control' placeholder='标签体系 JSON，如 ["正面","负面","中性"]' value='["正面","负面","中性"]'></div>
+<textarea name="description" class="form-control" rows="3" placeholder="描述"></textarea></div>
+<div class="modal-footer"><button class="btn btn-primary btn-sm">创建</button></div></form>
+</div></div></div>
+{% endblock %}
