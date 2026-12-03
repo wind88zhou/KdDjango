@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}{{ task.name }}{% endblock %}
+{% block heading %}标注任务：{{ task.name }}{% endblock %}
+{% block content %}
+<div class="row mb-3">
+  <div class="col-md-4"><div class="card"><div class="card-body"><div class="text-muted-sm">数据总数</div><div class="stat-number">{{ total }}</div></div></div></div>
+  <div class="col-md-4"><div class="card"><div class="card-body"><div class="text-muted-sm">已标注</div><div class="stat-number">{{ labeled }}</div></div></div></div>
+  <div class="col-md-4"><div class="card"><div class="card-body"><div class="text-muted-sm">进度</div><div class="stat-number">{% widthratio labeled total 100 %}%</div></div></div></div>
+</div>
+<div id="msg" class="alert alert-info d-none"></div>
+<div class="card"><div class="card-header">批量导入数据（每行一条，格式为：内容[TAB]标准答案，标准答案可省略）</div>
+<div class="card-body"><form method="post" action="{% url 'data_label:import_items' task.id %}" id="importForm">{% csrf_token %}
+<textarea name="content" class="form-control" rows="4" placeholder="待标注文本一&#10;待标注文本二&#9;正面"></textarea>
+<button class="btn btn-primary btn-sm mt-2">导入</button></form></div></div>
+<div class="card"><div class="card-header">标注工作区</div>
+<table class="table table-sm mb-0"><thead><tr><th>ID</th><th>内容</th><th>标准答案</th><th>标签</th><th>标注人</th><th>操作</th></tr></thead>
+<tbody>{% for item in items %}<tr id="item-{{ item.id }}">
+<td>{{ item.id }}</td><td style="max-width:400px;word-break:break-all">{{ item.content|truncatechars:150 }}</td>
+<td>{{ item.gold_label|default:"-" }}</td>
+<td><select class="form-select form-select-sm label-select" style="width:140px" id="label-{{ item.id }}">
+{% for l in task.labels %}<option value="{{ l }}">{{ l }}</option>{% endfor %}</select></td>
+<td><input class="form-control form-control-sm annotator" style="width:100px" id="annotator-{{ item.id }}" placeholder="姓名"></td>
+<td><button class="btn btn-sm btn-success submit-label" data-url="{% url 'data_label:submit_label' item.id %}" data-id="{{ item.id }}">提交</button></td>
+</tr>{% empty %}<tr><td colspan="6" class="text-center text-muted">暂无数据，请先导入</td></tr>{% endfor %}</tbody></table></div>
+<a href="{% url 'data_label:export' task.id %}" class="btn btn-outline-secondary btn-sm">导出标注结果</a>
+{% endblock %}
+{% block scripts %}
+<script>
+document.querySelectorAll('.submit-label').forEach(btn => btn.addEventListener('click', () => {
+  const id = btn.dataset.id;
+  const label = document.getElementById('label-' + id).value;
+  const annotator = document.getElementById('annotator-' + id).value;
+  const body = new URLSearchParams({label: label, annotator: annotator});
+  fetch(btn.dataset.url, {method:'POST', body:body, headers:{'X-CSRFToken':'{{ csrf_token }}'}})
+    .then(r => r.json()).then(d => {
+      const el = document.getElementById('msg');
+      el.classList.remove('d-none'); el.textContent = d.ok ? '已提交：' + d.label : d.error;
+      if (d.ok) document.getElementById('item-' + id).style.background = '#dcfce7';
+    });
+}));
+document.getElementById('importForm').addEventListener('submit', e => {
+  e.preventDefault();
+  fetch(e.target.action, {method:'POST', body:new FormData(e.target), headers:{'X-CSRFToken':'{{ csrf_token }}'}})
+    .then(r => r.json()).then(d => location.reload());
+});
+</script>
+{% endblock %}
