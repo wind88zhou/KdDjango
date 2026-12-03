@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}评测详情{% endblock %}
+{% block heading %}评测详情：{{ run.name }}{% endblock %}
+{% block content %}
+<div class="row mb-3">
+  <div class="col-md-3"><div class="card"><div class="card-body"><div class="text-muted-sm">用例数</div><div class="stat-number">{{ run.total }}</div></div></div></div>
+  <div class="col-md-3"><div class="card"><div class="card-body"><div class="text-muted-sm">通过数</div><div class="stat-number">{{ run.passed }}</div></div></div></div>
+  <div class="col-md-3"><div class="card"><div class="card-body"><div class="text-muted-sm">平均得分</div><div class="stat-number">{{ run.avg_score }}</div></div></div></div>
+  <div class="col-md-3"><div class="card"><div class="card-body"><div class="text-muted-sm">模型</div><div class="stat-number" style="font-size:20px">{{ run.model|default:"本地模式" }}</div></div></div></div>
+</div>
+<div class="card"><div class="card-header">评测结果明细</div>
+<table class="table table-sm mb-0"><thead><tr><th>提示词</th><th>期望输出</th><th>模型输出</th><th>得分</th><th>结果</th></tr></thead>
+<tbody>{% for r in results %}<tr>
+<td style="max-width:250px;word-break:break-all">{{ r.case.prompt|truncatechars:120 }}</td>
+<td style="max-width:250px;word-break:break-all">{{ r.case.expected|truncatechars:120 }}</td>
+<td style="max-width:250px;word-break:break-all">{{ r.output|truncatechars:120 }}</td>
+<td>{{ r.score }}</td><td><span class="badge badge-{{ r.result }}">{{ r.get_result_display }}</span></td>
+</tr>{% empty %}<tr><td colspan="5" class="text-center text-muted">暂无明细</td></tr>{% endfor %}</tbody></table></div>
+<a href="{% url 'ai_test:index' %}" class="btn btn-secondary btn-sm">返回</a>
+{% endblock %}
