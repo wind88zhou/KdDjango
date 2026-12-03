@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}接口测试{% endblock %}
+{% block heading %}接口测试{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between mb-3">
+  <a href="{% url 'api_test:case_new' %}" class="btn btn-primary btn-sm">+ 新建用例</a>
+  <div>
+    <button class="btn btn-success btn-sm" id="runAll">批量执行</button>
+    <a href="{% url 'api_test:report' %}" class="btn btn-outline-secondary btn-sm">导出报告</a>
+  </div>
+</div>
+<div id="runResult" class="alert alert-info d-none"></div>
+<div class="card"><div class="card-header">接口用例列表</div>
+<div class="table-responsive"><table class="table table-hover mb-0">
+<thead><tr><th>ID</th><th>名称</th><th>方法</th><th>URL</th><th>期望状态</th><th>操作</th></tr></thead>
+<tbody>
+{% for c in cases %}
+<tr>
+  <td>{{ c.id }}</td><td>{{ c.name }}</td>
+  <td><span class="badge badge-other">{{ c.method }}</span></td>
+  <td style="max-width:360px;word-break:break-all">{{ c.url }}</td>
+  <td>{{ c.expected_status }}</td>
+  <td>
+    <button class="btn btn-sm btn-success run-one" data-url="{% url 'api_test:case_run' c.id %}">执行</button>
+    <a href="{% url 'api_test:case_edit' c.id %}" class="btn btn-sm btn-outline-primary">编辑</a>
+    <a href="{% url 'api_test:case_delete' c.id %}" class="btn btn-sm btn-outline-danger">删除</a>
+  </td>
+</tr>
+{% empty %}<tr><td colspan="6" class="text-center text-muted">暂无用例，点击右上角新建</td></tr>{% endfor %}
+</tbody></table></div></div>
+<div class="card"><div class="card-header">最近执行记录</div>
+<table class="table table-sm mb-0"><thead><tr><th>用例</th><th>结果</th><th>状态码</th><th>耗时</th><th>时间</th><th>信息</th></tr></thead>
+<tbody>{% for r in runs %}<tr>
+<td>{{ r.case.name }}</td>
+<td><span class="badge badge-{{ r.result }}">{{ r.get_result_display }}</span></td>
+<td>{{ r.status_code|default:"-" }}</td><td>{{ r.duration_ms }}ms</td><td>{{ r.run_at }}</td>
+<td style="max-width:300px;word-break:break-all">{{ r.message|truncatechars:100 }}</td>
+</tr>{% empty %}<tr><td colspan="6" class="text-center text-muted">暂无执行记录</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}
+{% block scripts %}
+<script>
+function showResult(data) {
+  const el = document.getElementById('runResult');
+  el.classList.remove('d-none');
+  el.textContent = JSON.stringify(data, null, 2);
+}
+document.querySelectorAll('.run-one').forEach(btn => btn.addEventListener('click', () => {
+  fetch(btn.dataset.url, {
+    method: 'POST', headers: {'X-CSRFToken': '{{ csrf_token }}'}
+  }).then(r => r.json()).then(showResult);
+}));
+document.getElementById('runAll').addEventListener('click', () => {
+  fetch('{% url "api_test:run_all" %}', {
+    method: 'POST', headers: {'X-CSRFToken': '{{ csrf_token }}'}
+  }).then(r => r.json()).then(d => showResult({total: d.total, passed: d.passed, results: d.results}));
+});
+</script>
+{% endblock %}
