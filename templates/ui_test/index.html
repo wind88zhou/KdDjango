@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}UI 自动化{% endblock %}
+{% block heading %}UI 自动化测试{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between mb-3">
+  <a href="{% url 'ui_test:case_new' %}" class="btn btn-primary btn-sm">+ 新建用例</a>
+  <span class="text-muted-sm">执行前请确保已安装浏览器：pip install playwright &amp;&amp; playwright install chromium</span>
+</div>
+<div id="runResult" class="alert alert-info d-none"></div>
+<div class="card"><div class="card-header">UI 用例列表</div>
+<table class="table table-hover mb-0"><thead><tr><th>ID</th><th>名称</th><th>起始 URL</th><th>浏览器</th><th>步骤数</th><th>操作</th></tr></thead>
+<tbody>{% for c in cases %}<tr>
+<td>{{ c.id }}</td><td>{{ c.name }}</td>
+<td style="max-width:300px;word-break:break-all">{{ c.url }}</td><td>{{ c.browser }}</td>
+<td>{{ c.steps_list|length }}</td>
+<td>
+  <button class="btn btn-sm btn-success run-one" data-url="{% url 'ui_test:case_run' c.id %}">执行</button>
+  <a href="{% url 'ui_test:script' c.id %}" class="btn btn-sm btn-outline-secondary">脚本</a>
+  <a href="{% url 'ui_test:case_edit' c.id %}" class="btn btn-sm btn-outline-primary">编辑</a>
+  <a href="{% url 'ui_test:case_delete' c.id %}" class="btn btn-sm btn-outline-danger">删除</a>
+</td>
+</tr>{% empty %}<tr><td colspan="6" class="text-center text-muted">暂无用例</td></tr>{% endfor %}</tbody></table></div>
+<div class="card"><div class="card-header">执行记录</div>
+<table class="table table-sm mb-0"><thead><tr><th>用例</th><th>结果</th><th>耗时</th><th>时间</th><th>日志</th></tr></thead>
+<tbody>{% for r in runs %}<tr><td>{{ r.case.name }}</td>
+<td><span class="badge badge-{{ r.result }}">{{ r.get_result_display }}</span></td>
+<td>{{ r.duration_ms }}ms</td><td>{{ r.run_at }}</td>
+<td style="max-width:400px"><pre style="max-height:100px">{{ r.log }}</pre></td></tr>
+{% empty %}<tr><td colspan="5" class="text-center text-muted">暂无记录</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.querySelectorAll('.run-one').forEach(btn => btn.addEventListener('click', () => {
+  const el = document.getElementById('runResult');
+  el.classList.remove('d-none'); el.textContent = '执行中...';
+  fetch(btn.dataset.url, {method:'POST', headers:{'X-CSRFToken':'{{ csrf_token }}'}})
+    .then(r => r.json()).then(d => { el.textContent = JSON.stringify(d, null, 2); });
+}));
+</script>
+{% endblock %}
