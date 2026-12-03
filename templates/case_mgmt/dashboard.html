@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}用例与报告{% endblock %}
+{% block heading %}测试用例与报告管理{% endblock %}
+{% block content %}
+<div class="row mb-4">
+  <div class="col-md-2"><div class="card"><div class="card-body"><div class="text-muted-sm">用例总数</div><div class="stat-number">{{ total }}</div></div></div></div>
+  <div class="col-md-2"><div class="card"><div class="card-body"><div class="text-muted-sm">通过</div><div class="stat-number" style="color:#16a34a">{{ by_status.pass|default:0 }}</div></div></div></div>
+  <div class="col-md-2"><div class="card"><div class="card-body"><div class="text-muted-sm">失败</div><div class="stat-number" style="color:#dc2626">{{ by_status.fail|default:0 }}</div></div></div></div>
+  <div class="col-md-2"><div class="card"><div class="card-body"><div class="text-muted-sm">阻塞</div><div class="stat-number" style="color:#d97706">{{ by_status.block|default:0 }}</div></div></div></div>
+  <div class="col-md-4"><div class="card"><div class="card-body"><div class="text-muted-sm">高优先级</div><div class="stat-number">{{ by_priority.high|default:0 }}</div></div></div></div>
+</div>
+<div class="d-flex gap-2 mb-3">
+  <a href="{% url 'case_mgmt:case_list' %}" class="btn btn-primary btn-sm">用例库</a>
+  <button class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#planModal">+ 新建计划</button>
+  <button class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#reportModal">生成报告</button>
+</div>
+<div class="card"><div class="card-header">测试计划</div>
+<table class="table table-sm mb-0"><thead><tr><th>名称</th><th>负责人</th><th>状态</th><th>创建时间</th></tr></thead>
+<tbody>{% for p in plans %}<tr><td>{{ p.name }}</td><td>{{ p.owner|default:"-" }}</td><td>{{ p.get_status_display }}</td><td>{{ p.created_at }}</td></tr>
+{% empty %}<tr><td colspan="4" class="text-center text-muted">暂无计划</td></tr>{% endfor %}</tbody></table></div>
+<div class="card"><div class="card-header">历史报告</div>
+<table class="table table-sm mb-0"><thead><tr><th>名称</th><th>总数</th><th>通过</th><th>失败</th><th>阻塞</th><th>生成时间</th></tr></thead>
+<tbody>{% for r in reports %}<tr><td>{{ r.name }}</td><td>{{ r.total }}</td><td>{{ r.passed }}</td><td>{{ r.failed }}</td><td>{{ r.blocked }}</td><td>{{ r.generated_at }}</td></tr>
+{% empty %}<tr><td colspan="6" class="text-center text-muted">暂无报告</td></tr>{% endfor %}</tbody></table></div>
+<div class="modal fade" id="planModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+<form method="post" action="{% url 'case_mgmt:plan_create' %}">{% csrf_token %}
+<div class="modal-header"><h5 class="modal-title">新建测试计划</h5></div>
+<div class="modal-body"><div class="mb-2"><input name="name" class="form-control" placeholder="计划名称" required></div>
+<div class="mb-2"><input name="owner" class="form-control" placeholder="负责人"></div>
+<textarea name="description" class="form-control" rows="3" placeholder="描述"></textarea></div>
+<div class="modal-footer"><button class="btn btn-primary btn-sm">创建</button></div></form>
+</div></div></div>
+<div class="modal fade" id="reportModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+<form method="post" action="{% url 'case_mgmt:report_generate' %}">{% csrf_token %}
+<div class="modal-header"><h5 class="modal-title">生成测试报告</h5></div>
+<div class="modal-body"><input name="name" class="form-control" placeholder="报告名称，默认为测试报告"></div>
+<div class="modal-footer"><button class="btn btn-primary btn-sm">生成</button></div></form>
+</div></div></div>
+{% endblock %}
