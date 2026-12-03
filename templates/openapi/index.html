@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}开放 API{% endblock %}
+{% block heading %}开放 API（CI/CD 集成）{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">创建访问令牌</div>
+  <div class="card-body">
+    <form class="row g-2" method="post" action="{% url 'openapi:create_token' %}" id="tokenForm">
+      {% csrf_token %}
+      <div class="col-md-4"><input class="form-control" name="name" placeholder="令牌名称，如 Jenkins-Pipeline" required></div>
+      <div class="col-md-2"><button class="btn btn-primary" type="submit">创建</button></div>
+    </form>
+    <div id="tokenResult" class="alert alert-success mt-3 d-none"></div>
+    <table class="table mt-3">
+      <thead><tr><th>名称</th><th>令牌</th><th>创建时间</th><th>最后使用</th><th>状态</th><th></th></tr></thead>
+      <tbody>
+      {% for t in tokens %}
+        <tr>
+          <td>{{ t.name }}</td>
+          <td><code>{{ t.key|slice:":12" }}…</code></td>
+          <td class="text-muted-sm">{{ t.created_at|date:"Y-m-d H:i" }}</td>
+          <td class="text-muted-sm">{{ t.last_used_at|date:"Y-m-d H:i"|default:"未使用" }}</td>
+          <td>{% if t.enabled %}<span class="badge badge-pass">启用</span>{% else %}<span class="badge badge-other">已禁用</span>{% endif %}</td>
+          <td>{% if t.enabled %}<button class="btn btn-sm btn-outline-danger revoke" data-id="{{ t.id }}">禁用</button>{% endif %}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6" class="text-center text-muted-sm">暂无令牌，创建一个即可调用 API。</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">接口说明</div>
+  <div class="card-body">
+    <p class="text-muted-sm">所有接口需携带请求头 <code>Authorization: Bearer &lt;token&gt;</code>。执行类接口为 POST，返回 JSON。</p>
+    <table class="table">
+      <thead><tr><th>方法</th><th>路径</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td>GET</td><td><code>/openapi/status/</code></td><td>平台总览与各模块通过率</td></tr>
+        <tr><td>GET</td><td><code>/openapi/cases/api/</code></td><td>接口测试用例列表（ui / case / ai 同理）</td></tr>
+        <tr><td>POST</td><td><code>/openapi/run/api/&lt;id&gt;/</code></td><td>执行指定接口用例</td></tr>
+        <tr><td>POST</td><td><code>/openapi/run/ui/&lt;id&gt;/</code></td><td>执行指定 UI 用例</td></tr>
+        <tr><td>POST</td><td><code>/openapi/run/perf/&lt;id&gt;/</code></td><td>执行指定压测任务</td></tr>
+      </tbody>
+    </table>
+    <pre>curl -X GET http://127.0.0.1:8000/openapi/status/ \
+  -H "Authorization: Bearer YOUR_TOKEN"</pre>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('tokenForm').addEventListener('submit', function (e) {
+  e.preventDefault();
+  fetch(this.action, { method: 'POST', body: new FormData(this), headers: {'X-CSRFToken': '{{ csrf_token }}'} })
+    .then(r => r.json()).then(data => {
+      if (data.ok) {
+        const box = document.getElementById('tokenResult');
+        box.classList.remove('d-none');
+        box.innerHTML = '令牌已创建，请妥善保存（仅此处完整显示）：<code>' + data.token + '</code>';
+      }
+    });
+});
+document.querySelectorAll('.revoke').forEach(btn => btn.addEventListener('click', function () {
+  fetch('{% url "openapi:revoke_token" 0 %}'.replace('/0/', '/' + this.dataset.id + '/'),
+        { method: 'POST', headers: {'X-CSRFToken': '{{ csrf_token }}'} })
+    .then(() => location.reload());
+}));
+</script>
+{% endblock %}
