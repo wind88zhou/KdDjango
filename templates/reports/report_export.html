@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>测试开发平台综合报告</title>
+<style>
+body { font-family: -apple-system, "Microsoft YaHei", sans-serif; margin: 40px; color: #0f172a; }
+h1 { font-size: 24px; } h2 { font-size: 18px; margin-top: 32px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; margin-top: 12px; }
+th, td { border: 1px solid #e2e8f0; padding: 8px 12px; text-align: left; }
+th { background: #f1f5f9; }
+.meta { color: #64748b; font-size: 13px; }
+</style>
+</head>
+<body>
+<h1>测试开发平台综合报告</h1>
+<div class="meta">生成时间：{{ report.generated_at }}　统计窗口：{{ report.window_days }} 天</div>
+
+<h2>总体结果</h2>
+<table>
+  <tr><th>执行总量</th><th>通过</th><th>失败 / 异常</th><th>通过率</th></tr>
+  <tr><td>{{ report.overall.total }}</td><td>{{ report.overall.passed }}</td>
+      <td>{{ report.overall.failed }}</td><td>{{ report.overall.rate }}%</td></tr>
+</table>
+
+<h2>模块明细</h2>
+<table>
+  <tr><th>模块</th><th>总量</th><th>通过</th><th>失败</th><th>通过率</th><th>说明</th></tr>
+  {% for m in report.modules %}
+  <tr><td>{{ m.name }}</td><td>{{ m.total }}</td><td>{{ m.passed }}</td>
+      <td>{{ m.failed }}</td><td>{{ m.rate }}%</td><td>{{ m.extra }}</td></tr>
+  {% endfor %}
+</table>
+
+<h2>每日趋势</h2>
+<table>
+  <tr><th>日期</th><th>通过</th><th>失败</th></tr>
+  {% for d in report.trend %}
+  <tr><td>{{ d.date }}</td><td>{{ d.passed }}</td><td>{{ d.failed }}</td></tr>
+  {% endfor %}
+</table>
+</body>
+</html>
