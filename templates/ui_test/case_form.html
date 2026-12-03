@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}{% if case.id %}编辑{% else %}新建{% endif %}UI 用例{% endblock %}
+{% block heading %}{% if case.id %}编辑{% else %}新建{% endif %} UI 自动化用例{% endblock %}
+{% block content %}
+{% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+<div class="card"><div class="card-body">
+<form method="post">{% csrf_token %}
+<div class="row">
+  <div class="col-md-6 mb-3"><label class="form-label">用例名称 *</label><input name="name" class="form-control" value="{{ case.name }}" required></div>
+  <div class="col-md-3 mb-3"><label class="form-label">浏览器</label>
+    <select name="browser" class="form-select">
+      <option value="chromium" {% if case.browser == "chromium" %}selected{% endif %}>Chromium</option>
+      <option value="firefox" {% if case.browser == "firefox" %}selected{% endif %}>Firefox</option>
+      <option value="webkit" {% if case.browser == "webkit" %}selected{% endif %}>WebKit</option>
+    </select>
+  </div>
+  <div class="col-md-3 mb-3"><label class="form-label">选项</label><div class="mt-2">
+    <label class="form-check-label"><input type="checkbox" class="form-check-input" name="headless" {% if case.headless or not case.id %}checked{% endif %}> 无头</label>
+    <label class="form-check-label ms-3"><input type="checkbox" class="form-check-input" name="enabled" {% if case.enabled or not case.id %}checked{% endif %}> 启用</label>
+  </div></div>
+</div>
+<div class="mb-3"><label class="form-label">起始 URL *</label><input name="url" class="form-control" value="{{ case.url }}" required></div>
+<div class="mb-3">
+  <label class="form-label">操作步骤 (JSON)</label>
+  <textarea name="steps" class="form-control" rows="12">{{ case.steps }}</textarea>
+  <div class="form-text">支持动作：fill、click、goto、wait、assert_text、screenshot。示例：
+  [{"action":"fill","selector":"#kw","value":"测试"},{"action":"click","selector":"#su"},{"action":"assert_text","selector":"body","value":"测试结果"}]</div>
+</div>
+<button class="btn btn-primary">保存</button><a href="{% url 'ui_test:index' %}" class="btn btn-secondary">取消</a>
+</form></div></div>
+{% endblock %}
