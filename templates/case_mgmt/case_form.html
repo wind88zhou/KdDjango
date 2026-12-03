@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}{% if case.id %}编辑{% else %}新建{% endif %}用例{% endblock %}
+{% block heading %}{% if case.id %}编辑{% else %}新建{% endif %}测试用例{% endblock %}
+{% block content %}
+{% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+<div class="card"><div class="card-body"><form method="post">{% csrf_token %}
+<div class="row">
+  <div class="col-md-8 mb-3"><label class="form-label">用例标题 *</label><input name="title" class="form-control" value="{{ case.title }}" required></div>
+  <div class="col-md-2 mb-3"><label class="form-label">模块</label><input name="module" class="form-control" value="{{ case.module }}"></div>
+  <div class="col-md-2 mb-3"><label class="form-label">优先级</label><select name="priority" class="form-select">
+    <option value="high" {% if case.priority == 'high' %}selected{% endif %}>高</option>
+    <option value="medium" {% if case.priority == 'medium' %}selected{% endif %}>中</option>
+    <option value="low" {% if case.priority == 'low' %}selected{% endif %}>低</option></select></div>
+</div>
+<div class="row">
+  <div class="col-md-4 mb-3"><label class="form-label">所属计划</label><select name="plan" class="form-select">
+    <option value="">-- 无 --</option>
+    {% for p in plans %}<option value="{{ p.id }}" {% if case.plan_id == p.id %}selected{% endif %}>{{ p.name }}</option>{% endfor %}
+    </select></div>
+  <div class="col-md-4 mb-3"><label class="form-label">状态</label><select name="status" class="form-select">
+    <option value="not_run" {% if case.status == 'not_run' %}selected{% endif %}>未执行</option>
+    <option value="pass" {% if case.status == 'pass' %}selected{% endif %}>通过</option>
+    <option value="fail" {% if case.status == 'fail' %}selected{% endif %}>失败</option>
+    <option value="block" {% if case.status == 'block' %}selected{% endif %}>阻塞</option></select></div>
+</div>
+<div class="mb-3"><label class="form-label">前置条件</label><textarea name="precondition" class="form-control" rows="2">{{ case.precondition }}</textarea></div>
+<div class="mb-3"><label class="form-label">测试步骤</label><textarea name="steps" class="form-control" rows="4">{{ case.steps }}</textarea></div>
+<div class="mb-3"><label class="form-label">预期结果</label><textarea name="expected" class="form-control" rows="3">{{ case.expected }}</textarea></div>
+<div class="mb-3"><label class="form-label">实际结果</label><textarea name="actual" class="form-control" rows="2">{{ case.actual }}</textarea></div>
+<button class="btn btn-primary">保存</button><a href="{% url 'case_mgmt:case_list' %}" class="btn btn-secondary">取消</a>
+</form></div></div>
+{% endblock %}
