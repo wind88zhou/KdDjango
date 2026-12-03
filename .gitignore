@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+
+# Django local state
+db.sqlite3
+db.sqlite3-journal
+media/
+static/media/
+uploads/
+
+# Generated reports
+allure_results/
+native_html/
+
+# Credentials / local config
+.env
+.env.*
+*.pem
+*_token.txt
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
