@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}{% if case.id %}编辑用例{% else %}新建用例{% endif %}{% endblock %}
+{% block heading %}{% if case.id %}编辑接口用例{% else %}新建接口用例{% endif %}{% endblock %}
+{% block content %}
+{% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+<div class="card"><div class="card-body">
+<form method="post">
+{% csrf_token %}
+<div class="row">
+  <div class="col-md-6 mb-3"><label class="form-label">用例名称 *</label><input name="name" class="form-control" value="{{ case.name }}" required></div>
+  <div class="col-md-3 mb-3"><label class="form-label">请求方法</label>
+    <select name="method" class="form-select">
+    <option value="GET" {% if case.method == "GET" %}selected{% endif %}>GET</option>
+    <option value="POST" {% if case.method == "POST" %}selected{% endif %}>POST</option>
+    <option value="PUT" {% if case.method == "PUT" %}selected{% endif %}>PUT</option>
+    <option value="PATCH" {% if case.method == "PATCH" %}selected{% endif %}>PATCH</option>
+    <option value="DELETE" {% if case.method == "DELETE" %}selected{% endif %}>DELETE</option>
+    </select>
+  </div>
+  <div class="col-md-3 mb-3"><label class="form-label">期望状态码</label><input name="expected_status" type="number" class="form-control" value="{{ case.expected_status }}"></div>
+</div>
+<div class="mb-3"><label class="form-label">请求地址 *</label><input name="url" class="form-control" value="{{ case.url }}" placeholder="https://api.example.com/v1/users" required></div>
+<div class="row">
+  <div class="col-md-8 mb-3"><label class="form-label">请求头 (JSON)</label><textarea name="headers" class="form-control" rows="4">{{ case.headers }}</textarea></div>
+  <div class="col-md-4 mb-3"><label class="form-label">请求体类型</label>
+    <select name="body_type" class="form-select">
+      <option value="json" {% if case.body_type == "json" %}selected{% endif %}>JSON</option>
+      <option value="text" {% if case.body_type == "text" %}selected{% endif %}>文本</option>
+      <option value="form" {% if case.body_type == "form" %}selected{% endif %}>表单</option>
+    </select>
+  </div>
+</div>
+<div class="mb-3"><label class="form-label">请求体</label><textarea name="body" class="form-control" rows="5">{{ case.body }}</textarea></div>
+<div class="row">
+  <div class="col-md-4 mb-3"><label class="form-label">JSON 断言路径</label><input name="assert_json_path" class="form-control" value="{{ case.assert_json_path }}" placeholder="data.list.0.name"></div>
+  <div class="col-md-4 mb-3"><label class="form-label">期望值</label><input name="assert_equals" class="form-control" value="{{ case.assert_equals }}"></div>
+  <div class="col-md-2 mb-3"><label class="form-label">超时(秒)</label><input name="timeout" type="number" class="form-control" value="{{ case.timeout }}"></div>
+  <div class="col-md-2 mb-3"><label class="form-label">启用</label><div class="form-check mt-2"><input class="form-check-input" type="checkbox" name="enabled" {% if case.enabled or not case.id %}checked{% endif %}></div></div>
+</div>
+<button type="submit" class="btn btn-primary">保存</button>
+<a href="{% url 'api_test:index' %}" class="btn btn-secondary">取消</a>
+</form>
+</div></div>
+{% endblock %}
