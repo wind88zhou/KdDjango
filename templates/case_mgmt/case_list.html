@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}用例库{% endblock %}
+{% block heading %}测试用例库{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between mb-3">
+  <a href="{% url 'case_mgmt:case_new' %}" class="btn btn-primary btn-sm">+ 新建用例</a>
+  <a href="{% url 'case_mgmt:dashboard' %}" class="btn btn-outline-secondary btn-sm">返回看板</a>
+</div>
+<div class="card"><div class="card-header">用例列表</div>
+<table class="table table-hover mb-0"><thead><tr><th>ID</th><th>标题</th><th>模块</th><th>优先级</th><th>状态</th><th>所属计划</th><th>操作</th></tr></thead>
+<tbody>{% for c in cases %}<tr>
+<td>{{ c.id }}</td><td>{{ c.title }}</td><td>{{ c.module|default:"-" }}</td>
+<td>{{ c.get_priority_display }}</td>
+<td><span class="badge badge-{% if c.status == 'pass' %}pass{% elif c.status == 'fail' %}fail{% else %}other{% endif %}">{{ c.get_status_display }}</span></td>
+<td>{{ c.plan.name|default:"-" }}</td>
+<td>
+  <select class="form-select form-select-sm d-inline-block status-select" style="width:100px" data-url="{% url 'case_mgmt:case_status' c.id %}">
+    <option value="not_run" {% if c.status == 'not_run' %}selected{% endif %}>未执行</option>
+    <option value="pass" {% if c.status == 'pass' %}selected{% endif %}>通过</option>
+    <option value="fail" {% if c.status == 'fail' %}selected{% endif %}>失败</option>
+    <option value="block" {% if c.status == 'block' %}selected{% endif %}>阻塞</option>
+  </select>
+  <a href="{% url 'case_mgmt:case_edit' c.id %}" class="btn btn-sm btn-outline-primary">编辑</a>
+  <a href="{% url 'case_mgmt:case_delete' c.id %}" class="btn btn-sm btn-outline-danger">删除</a>
+</td></tr>
+{% empty %}<tr><td colspan="7" class="text-center text-muted">暂无用例</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.querySelectorAll('.status-select').forEach(sel => sel.addEventListener('change', () => {
+  fetch(sel.dataset.url, {method:'POST', headers:{'X-CSRFToken':'{{ csrf_token }}','Content-Type':'application/x-www-form-urlencoded'}, body:'status='+sel.value})
+    .then(r => r.json()).then(() => location.reload());
+}));
+</script>
+{% endblock %}
