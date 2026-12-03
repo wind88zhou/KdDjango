@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}总览{% endblock %}
+{% block heading %}平台总览{% endblock %}
+{% block content %}
+<div class="row mb-4">
+  <div class="col-md-3"><div class="card"><div class="card-body"><div class="text-muted-sm">平台数据总量</div><div class="stat-number">{{ total }}</div></div></div></div>
+  <div class="col-md-3"><div class="card"><div class="card-body"><div class="text-muted-sm">测试能力模块</div><div class="stat-number">6</div></div></div></div>
+  <div class="col-md-3"><div class="card"><div class="card-body"><div class="text-muted-sm">运行引擎</div><div class="stat-number">4</div></div></div></div>
+  <div class="col-md-3"><div class="card"><div class="card-body"><div class="text-muted-sm">框架版本</div><div class="stat-number" style="font-size:22px">Django 3.2</div></div></div></div>
+</div>
+<h5 class="mb-3">测试能力模块</h5>
+<div class="row">
+{% for m in modules %}
+  <div class="col-md-4">
+    <div class="card">
+      <div class="card-body">
+        <h6 class="card-title" style="font-weight:600">{{ m.name }} <span class="badge badge-other">{{ m.count }}</span></h6>
+        <p class="text-muted-sm" style="min-height:38px">{{ m.desc }}</p>
+        <a href="{{ m.url }}" class="btn btn-sm btn-primary">进入模块</a>
+      </div>
+    </div>
+  </div>
+{% endfor %}
+</div>
+<div class="card mt-3"><div class="card-header">平台说明</div><div class="card-body text-muted-sm">
+  本平台基于 KdDjango 项目改造，保留原有学习模块（kdapp / funLife / KdTestApp），新增六大测试能力。
+  安全配置已加固：本地 SQLite 数据库、CSRF 防护开启、DEBUG 可通过环境变量控制。
+  接口测试使用 requests；UI 自动化使用 Playwright；性能测试内置并发引擎并支持导出 Locust 脚本；
+  AI 测试支持 OpenAI 兼容端点评测；数据标注支持 JSONL 风格导出。
+</div></div>
+{% endblock %}
